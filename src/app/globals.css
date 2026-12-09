@@ -15,6 +15,27 @@
 
 :root {
   --foreground-rgb: 255, 255, 255;
+  /* 顶部安全区：页面用了 viewport-fit=cover，iPad/iPhone 桌面网页 App 的状态栏（时间、电量）会盖在页面上 */
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+/* iOS 桌面网页 App：有的系统版本安全区报 0，但状态栏照样显示，至少留出 24px */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root {
+      --safe-top: max(env(safe-area-inset-top, 0px), 24px);
+    }
+  }
+}
+
+/* 主内容避开顶部：移动端再加上 3rem 的顶栏高度 */
+.page-main {
+  margin-top: calc(3rem + var(--safe-top));
+}
+@media (min-width: 768px) {
+  .page-main {
+    margin-top: var(--safe-top);
+  }
 }
 
 html,
