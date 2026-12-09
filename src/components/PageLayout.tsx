@@ -27,20 +27,26 @@ const PageLayout = ({ children, activePath = '/' }: PageLayoutProps) => {
         <div className='relative min-w-0 flex-1 transition-all duration-300'>
           {/* 桌面端左上角返回按钮 */}
           {['/play', '/live'].includes(activePath) && (
-            <div className='absolute top-3 left-1 z-20 hidden md:flex'>
+            <div
+              className='absolute left-1 z-20 hidden md:flex'
+              style={{ top: 'calc(0.75rem + var(--safe-top))' }}
+            >
               <BackButton />
             </div>
           )}
 
           {/* 桌面端顶部按钮 */}
-          <div className='absolute top-2 right-4 z-20 hidden md:flex items-center gap-2'>
+          <div
+            className='absolute right-4 z-20 hidden md:flex items-center gap-2'
+            style={{ top: 'calc(0.5rem + var(--safe-top))' }}
+          >
             <ThemeToggle />
             <UserMenu />
           </div>
 
           {/* 主内容 */}
           <main
-            className='flex-1 md:min-h-0 mb-14 md:mb-0 md:mt-0 mt-12'
+            className='page-main flex-1 md:min-h-0 mb-14 md:mb-0'
             style={{
               paddingBottom: 'calc(3.5rem + env(safe-area-inset-bottom))',
             }}
