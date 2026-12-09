@@ -40,6 +40,12 @@ export default function OfflinePage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
 
+  // Safari 的 storage.estimate() 不统计 Blob 文件，改为累加每集实际大小
+  const offlineBytes = videos.reduce(
+    (sum, v) => sum + (progress[v.id]?.bytes ?? v.bytes ?? 0),
+    0
+  );
+
   const refresh = useCallback(async () => {
     try {
       setVideos(await listOfflineVideos());
@@ -158,11 +164,22 @@ export default function OfflinePage() {
         <p className='text-sm text-gray-500 dark:text-gray-400 mb-6'>
           在播放页点"下载"保存到本设备。下载时请保持页面打开； 请从桌面图标打开
           MTV 下载和观看。
-          {storage && (
+          {videos.length > 0 && (
             <>
               {' '}
-              已用 {formatBytes(storage.usage)}
-              {storage.quota > 0 && ` / 可用约 ${formatBytes(storage.quota)}`}
+              离线视频共 {formatBytes(offlineBytes)}（{videos.length} 集）
+            </>
+          )}
+          {storage && storage.quota > 0 && (
+            <>
+              {' '}
+              · 剩余可用约{' '}
+              {formatBytes(
+                Math.max(
+                  0,
+                  storage.quota - Math.max(storage.usage, offlineBytes)
+                )
+              )}
             </>
           )}
         </p>
@@ -190,7 +207,7 @@ export default function OfflinePage() {
                 onClick={async () => {
                   if (
                     !confirm(
-                      '删除全部离线视频，并彻底清空离线数据库？\n（如果删除后"已用空间"没有变小，用这个可以真正释放空间）'
+                      '删除全部离线视频，并彻底清空离线数据库？\n（如果删除后设备空间没有释放，用这个可以彻底清空）'
                     )
                   )
                     return;
