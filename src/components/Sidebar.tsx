@@ -204,6 +204,7 @@ const Sidebar = ({ onToggle, activePath = '/' }: SidebarProps) => {
           style={{
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
+            paddingTop: 'var(--safe-top)',
           }}
         >
           <div className='flex h-full flex-col'>
