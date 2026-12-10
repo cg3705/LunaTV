@@ -21,6 +21,7 @@ import {
   saveSkipConfig,
   subscribeToDataUpdates,
 } from '@/lib/db.client';
+import { getDoubanPoster } from '@/lib/douban.client';
 import { filterAdsFromM3U8 } from '@/lib/m3u8AdFilter';
 import {
   downloadEpisode,
@@ -187,6 +188,31 @@ function PlayPageClient() {
   const [videoYear, setVideoYear] = useState(searchParams.get('year') || '');
   const [videoCover, setVideoCover] = useState('');
   const [videoDoubanId, setVideoDoubanId] = useState(0);
+  // 豆瓣海报：资源站有时只给占位图，有豆瓣 ID 时优先用豆瓣海报
+  const [doubanPoster, setDoubanPoster] = useState('');
+  const doubanPosterRef = useRef('');
+  const displayCover = doubanPoster || videoCover;
+  const playerPoster = () =>
+    doubanPosterRef.current
+      ? processImageUrl(doubanPosterRef.current)
+      : videoCover;
+  useEffect(() => {
+    let cancelled = false;
+    doubanPosterRef.current = '';
+    setDoubanPoster('');
+    if (!videoDoubanId) return;
+    getDoubanPoster(videoDoubanId).then((url) => {
+      if (cancelled || !url) return;
+      doubanPosterRef.current = url;
+      setDoubanPoster(url);
+      if (artPlayerRef.current) {
+        artPlayerRef.current.poster = processImageUrl(url);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [videoDoubanId]);
   // 当前源和ID
   const [currentSource, setCurrentSource] = useState(
     searchParams.get('source') || ''
@@ -1743,7 +1769,7 @@ function PlayPageClient() {
           episodeCount: detailRef.current?.episodes?.length || 1,
           title: videoTitleRef.current || videoTitle,
           sourceName: detailRef.current?.source_name || '',
-          poster: videoCover,
+          poster: playerPoster(),
           url,
           variantUrl: option?.variantUrl,
           quality: option?.label,
@@ -1854,7 +1880,7 @@ function PlayPageClient() {
       }
       artPlayerRef.current.title = `${videoTitle} - 第${currentEpisodeIndex + 1
         }集`;
-      artPlayerRef.current.poster = videoCover;
+      artPlayerRef.current.poster = playerPoster();
       if (artPlayerRef.current?.video) {
         ensureVideoSource(
           artPlayerRef.current.video as HTMLVideoElement,
@@ -1879,7 +1905,7 @@ function PlayPageClient() {
       artPlayerRef.current = new Artplayer({
         container: artRef.current,
         url: videoUrl,
-        poster: videoCover,
+        poster: playerPoster(),
         volume: 0.7,
         isLive: false,
         muted: false,
@@ -2841,10 +2867,10 @@ function PlayPageClient() {
           <div className='hidden md:block md:col-span-1 md:order-first'>
             <div className='pl-0 py-4 pr-6'>
               <div className='relative bg-gray-300 dark:bg-gray-700 aspect-[2/3] flex items-center justify-center rounded-xl overflow-hidden'>
-                {videoCover ? (
+                {displayCover ? (
                   <>
                     <img
-                      src={processImageUrl(videoCover)}
+                      src={processImageUrl(displayCover)}
                       alt={videoTitle}
                       className='w-full h-full object-cover'
                     />
