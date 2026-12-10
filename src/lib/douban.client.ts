@@ -490,3 +490,61 @@ async function fetchDoubanRecommends(
     throw new Error(`获取豆瓣推荐数据失败: ${(error as Error).message}`);
   }
 }
+
+// 豆瓣海报缓存（按豆瓣 ID）
+const doubanPosterCache = new Map<string, Promise<string>>();
+
+/**
+ * 按豆瓣 ID 获取海报。资源站有时只给一张占位图，播放页优先用这里的豆瓣海报。
+ * 失败返回空字符串。
+ */
+export function getDoubanPoster(doubanId: number | string): Promise<string> {
+  const id = String(doubanId || '');
+  if (!id || id === '0') return Promise.resolve('');
+  const cached = doubanPosterCache.get(id);
+  if (cached) return cached;
+
+  const path = `/rexxar/api/v2/subject/${id}`;
+  const { proxyType, proxyUrl } = getDoubanProxyConfig();
+  let request: Promise<Response>;
+  switch (proxyType) {
+    case 'cmliussss-cdn-ali':
+      request = fetchWithTimeout(`https://m.douban.cmliussss.com${path}`, '');
+      break;
+    case 'cors-proxy-zwei':
+      request = fetchWithTimeout(
+        `https://m.douban.com${path}`,
+        'https://ciao-cors.is-an.org/'
+      );
+      break;
+    case 'cors-anywhere':
+      request = fetchWithTimeout(
+        `https://m.douban.com${path}`,
+        'https://cors-anywhere.com/'
+      );
+      break;
+    case 'custom':
+      request = fetchWithTimeout(`https://m.douban.com${path}`, proxyUrl);
+      break;
+    default:
+      // 直连模式浏览器跨域拿不到，统一走腾讯云 CDN 镜像
+      request = fetchWithTimeout(`https://m.douban.cmliussss.net${path}`, '');
+  }
+
+  const result = request
+    .then((r) => (r.ok ? r.json() : null))
+    .then(
+      (data: any) =>
+        (data?.pic?.large ||
+          data?.pic?.normal ||
+          data?.cover_url ||
+          '') as string
+    )
+    .catch(() => '');
+  // 失败的不缓存，下次还能再试
+  result.then((url) => {
+    if (!url) doubanPosterCache.delete(id);
+  });
+  doubanPosterCache.set(id, result);
+  return result;
+}
